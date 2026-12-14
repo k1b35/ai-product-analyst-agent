@@ -98,7 +98,7 @@ const date = (s) => s.slice(8, 10) + "." + s.slice(5, 7);
 const pretty = (s) =>
   new Date(s + "T00:00:00").toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
 const stamp = (id) => date(id) + " · " + id.slice(11, 16).replace("-", ":");
-import { api } from "./guest.js";
+import { api, family } from "./guest.js";
 function Plot({ option, height = 315, label, onPoint }) {
   const el = ref(),
     plot = ref();
@@ -2069,19 +2069,32 @@ function App() {
     api,
     error,
     focusId,
-    model: token ? "Qwen · NeuralDeep" : "Демо · на устройстве",
+    model: family || token ? "Qwen · NeuralDeep" : "Демо · на устройстве",
     ready: !!token || status.configured,
     dismiss: () => warn(""),
     reset: newChat,
-    prompts: agentsPrompts,
+    prompts: family
+      ? [
+          "Что приготовить на ужин за 20 минут?",
+          "Помоги спланировать выходные",
+          "Придумай загадку",
+          agentsPrompts[0],
+        ]
+      : agentsPrompts,
     type: (text, preserve) => {
       type(text);
       if (!preserve || !text) setContext("");
     },
     keyPanel: !thread.length && !token && (
       <div className="guest-note">
-        Демо считает показатели на учебных данных прямо в браузере. Выберите пример и нажмите стрелку
-        отправки. Для диалога с Qwen нужен свой ключ в настройках.
+        {family ? (
+          "Задайте любой вопрос. Сообщения передаются в NeuralDeep. Доступно до 30 запросов в сутки на семью."
+        ) : (
+          <>
+            Демо считает показатели на учебных данных прямо в браузере. Выберите пример и нажмите стрелку
+            отправки. Для диалога с Qwen нужен свой ключ в настройках.
+          </>
+        )}
       </div>
     ),
     report: job.id && <Report key={job.id} id={job.id} />,
@@ -2144,7 +2157,11 @@ function App() {
           >
             <b className={running ? "live" : token || status.configured ? "ready" : ""} />
             <span>
-              {running ? "Агент работает…" : token ? "Qwen · NeuralDeep" : "Демо · на устройстве"}
+              {running
+                ? "Агент работает…"
+                : family || token
+                  ? "Qwen · NeuralDeep"
+                  : "Демо · на устройстве"}
             </span>
           </button>
         </footer>
@@ -2208,13 +2225,19 @@ function App() {
           {page === 4 && (
             <>
               <h1>Настройки</h1>
-              <Key {...keyProps} />
+              {!family && <Key {...keyProps} />}
               <section className="panel">
-                <h2>{token ? "Qwen · NeuralDeep" : "Демо · на устройстве"}</h2>
+                <h2>{family || token ? "Qwen · NeuralDeep" : "Демо · на устройстве"}</h2>
                 <p>
-                  В демо доступны расчёты по ключевым словам и готовые примеры. После ввода ключа вопросы,
-                  предыдущие ответы и расчёты по учебным данным отправляются напрямую в NeuralDeep.
-                  История исчезнет при перезагрузке.
+                  {family ? (
+                    "Семейный доступ. Qwen получает вопрос и до пяти последних пар сообщений через сервер. Для нового сеанса откройте приглашение заново."
+                  ) : (
+                    <>
+                      В демо доступны расчёты по ключевым словам и готовые примеры. После ввода ключа
+                      вопросы, предыдущие ответы и расчёты по учебным данным отправляются напрямую в
+                      NeuralDeep. История исчезнет при перезагрузке.
+                    </>
+                  )}
                 </p>
                 <button className="secondary" onClick={() => nav(2)}>
                   Перейти в чат <ChevronRight size={16} />

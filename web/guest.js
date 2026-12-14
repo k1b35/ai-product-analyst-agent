@@ -245,6 +245,48 @@ async function load(name) {
 }
 const html = (s) =>
   s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\n", "<br>");
+const invite =
+  typeof window === "undefined" ? null : /^#chat\?invite=([a-f0-9]{64})$/.exec(window.location.hash)?.[1];
+export const family = !!invite;
+if (family) window.history.replaceState(null, "", "#chat");
+class FamilyError extends Error {}
+async function askFamily(question, result, history) {
+  if (question.length > 6000) throw new FamilyError("Сократите сообщение до 6000 символов.");
+  const response = await fetch("https://pulse-qwen-family.goodlygrass5.chatgpt.site/api/chat", {
+    method: "POST",
+    credentials: "omit",
+    redirect: "error",
+    referrerPolicy: "no-referrer",
+    headers: { "Content-Type": "application/json", "X-Family": invite },
+    body: JSON.stringify({
+      question,
+      history: history
+        .slice(-5)
+        .map(({ question, answer }) => ({
+          question: question.slice(0, 1000),
+          answer: answer.slice(0, 1800),
+        })),
+      context: result.answer.startsWith("Чем я могу")
+        ? ""
+        : (result.answer + "\n" + JSON.stringify(result.datasets.map((d) => d.rows.slice(-90)))).slice(
+            0,
+            8000,
+          ),
+    }),
+    signal: AbortSignal.timeout(95000),
+  });
+  const data = await response.json();
+  if (response.ok && data.answer?.trim()) return data.answer;
+  const errors = {
+    denied: "Приглашение недействительно. Попросите новую ссылку.",
+    daily: "На сегодня использованы все 30 запросов. Лимит обновится в полночь по Москве.",
+    busy: "Подождите 4 секунды и повторите вопрос.",
+    key: "NeuralDeep отклонил ключ. Сообщите владельцу ссылки.",
+    balance: "Недостаточно средств на счёте NeuralDeep.",
+    provider_limit: "Qwen занят. Попробуйте через минуту.",
+  };
+  throw new FamilyError(errors[data.code] || "Qwen временно недоступен. Повторите вопрос позже.");
+}
 export async function askModel(key, q, result, history) {
   const resp = await fetch("https://api.neuraldeep.ru/v1/chat/completions", {
     method: "POST",
@@ -291,7 +333,7 @@ async function run(id, { question, key, previous = [] }) {
     const history = previous.map((id) => reports.get(id)).filter(Boolean);
     const result = analyze(question, { metrics, product, experiments }, history.at(-1)?.question);
     job.actions = result.actions;
-    if (key) {
+    if (family || key) {
       const op = {
         time: new Date().toLocaleTimeString("ru-RU"),
         label: "Ответ Qwen",
@@ -299,11 +341,14 @@ async function run(id, { question, key, previous = [] }) {
       };
       result.actions.push(op);
       try {
-        const answer = await askModel(key, question, result, history);
+        const answer = family
+          ? await askFamily(question, result, history)
+          : await askModel(key, question, result, history);
         op.status = "Готово";
         result.answer = answer;
-      } catch {
+      } catch (e) {
         op.status = "Ошибка подключения";
+        if (family) throw e;
         result.answer =
           "Qwen не ответил. Проверьте ключ и лимит. Ниже локальный расчёт.\n\n" + result.answer;
       }
@@ -311,11 +356,11 @@ async function run(id, { question, key, previous = [] }) {
     result.answer_html = html(result.answer);
     reports.set(id, { id, question, state: "Готово", ...result });
     job = { ...job, state: "done" };
-  } catch {
+  } catch (e) {
     job = {
       ...job,
       state: "error",
-      error: "Не удалось выполнить расчёт. Проверьте подключение и повторите запрос.",
+      error: e instanceof FamilyError ? e.message : "Проверьте подключение и повторите запрос.",
     };
   }
 }
@@ -325,7 +370,7 @@ export async function api(url, data) {
     return {
       job: { ...job, actions: job.actions?.map((a) => ({ ...a })) },
       configured: true,
-      model: "Демо · на устройстве",
+      model: family ? "Qwen · NeuralDeep" : "Демо · на устройстве",
     };
   if (url === "ask") {
     if (job.state === "running") throw Error("Дождитесь ответа");

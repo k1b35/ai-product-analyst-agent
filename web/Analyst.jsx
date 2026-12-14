@@ -254,7 +254,7 @@ export function Analyst({
             <p>
               {context
                 ? "Вопрос уже в черновике. Его можно изменить перед отправкой."
-                : "Выберите пример или задайте свой вопрос о продукте."}
+                : "Выберите пример или задайте свой вопрос."}
             </p>
             <div className="prompts">
               {prompts.map((q) => (
@@ -319,7 +319,7 @@ export function Analyst({
             maxLength={6000}
             readOnly={busy}
             rows={compact ? 4 : 3}
-            placeholder="Задайте вопрос о данных…"
+            placeholder="Задайте вопрос…"
             value={question}
             onChange={(e) => type(e.target.value, true)}
             onKeyDown={(e) => {

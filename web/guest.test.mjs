@@ -26,58 +26,75 @@ test("Калькулятор выборки", async () => {
   });
   assert.ok(r.required > 3500 && r.required < 4100);
 });
-test("Собранный сайт работает из подкаталога, расчёт и отчёт без ключа", async (t) => {
-  const dom = new JSDOM(read("../index.html", "utf8"), {
-    runScripts: "outside-only",
-    pretendToBeVisual: true,
-    url: "https://demo.invalid/pulse-analytics-demo/#chat",
-  });
-  const w = dom.window,
-    d = w.document;
-  t.after(() => w.close());
-  w.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
-  w.scrollTo = () => {};
-  w.ResizeObserver = class {
-    observe() {}
-    disconnect() {}
-  };
-  Object.defineProperty(w.HTMLElement.prototype, "clientWidth", {
-    get() {
-      return 320;
-    },
-  });
-  Object.defineProperty(w.HTMLElement.prototype, "clientHeight", {
-    get() {
-      return parseInt(this.style.height) || 300;
-    },
-  });
-  w.HTMLCanvasElement.prototype.getContext = () => ({
-    measureText(s) {
-      return { width: s.length * 7 };
-    },
-  });
-  const requests = [];
-  w.fetch = async (url) => {
-    requests.push(url);
-    const name = url.slice(2, -5);
-    assert.ok(payload[name]);
-    return { ok: true, json: async () => payload[name] };
-  };
-  const wait = async (check) => {
-    for (let i = 0; i < 220; i++) {
-      if (check()) return;
-      await new Promise((r) => setTimeout(r, 25));
+for (const family of [true, false])
+  test(family ? "Диалог по приглашению" : "Расчёт и отчёт без ключа", async (t) => {
+    const dom = new JSDOM(read("../index.html", "utf8"), {
+      runScripts: "outside-only",
+      pretendToBeVisual: true,
+      url:
+        "https://demo.invalid/pulse-analytics-demo/#chat" + (family ? "?invite=" + "f".repeat(64) : ""),
+    });
+    const w = dom.window,
+      d = w.document;
+    t.after(() => w.close());
+    w.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
+    w.scrollTo = () => {};
+    w.ResizeObserver = class {
+      observe() {}
+      disconnect() {}
+    };
+    Object.defineProperty(w.HTMLElement.prototype, "clientWidth", {
+      get() {
+        return 320;
+      },
+    });
+    Object.defineProperty(w.HTMLElement.prototype, "clientHeight", {
+      get() {
+        return parseInt(this.style.height) || 300;
+      },
+    });
+    w.HTMLCanvasElement.prototype.getContext = () => ({
+      measureText(s) {
+        return { width: s.length * 7 };
+      },
+    });
+    const requests = [];
+    let sent;
+    w.fetch = async (url, options) => {
+      if (family && url === "https://pulse-qwen-family.goodlygrass5.chatgpt.site/api/chat") {
+        sent = options;
+        return { ok: true, json: async () => ({ answer: "Овощное рагу <script>bad()</script>" }) };
+      }
+      requests.push(url);
+      const name = url.slice(2, -5);
+      assert.ok(payload[name]);
+      return { ok: true, json: async () => payload[name] };
+    };
+    const wait = async (check) => {
+      for (let i = 0; i < 220; i++) {
+        if (check()) return;
+        await new Promise((r) => setTimeout(r, 25));
+      }
+      assert.fail(d.body.textContent.slice(-260));
+    };
+    const $ = (s) => d.querySelector(s);
+    w.eval(read("../assets/src.js", "utf8"));
+    await wait(() => $(".prompts button"));
+    $(".prompts button").click();
+    await wait(() => $(".compose .primary:enabled"));
+    $(".compose .primary").click();
+    if (family) {
+      await wait(() => d.body.textContent.includes("Овощное рагу"));
+      assert.equal(w.location.hash, "#chat");
+      assert.equal(sent.headers["X-Family"], "f".repeat(64));
+      assert.equal(JSON.parse(sent.body).context, "");
+      assert.equal(sent.headers.Authorization, undefined);
+      assert.ok(!JSON.stringify(w.localStorage).includes("f".repeat(64)));
+      assert.ok(!d.querySelector(".guest-result script"));
+    } else {
+      await wait(() => $(".guest-result svg"));
+      assert.match($(".guest-result").textContent, /Android/);
     }
-    assert.fail(d.body.textContent.slice(-260));
-  };
-  const $ = (s) => d.querySelector(s);
-  w.eval(read("../assets/src.js", "utf8"));
-  await wait(() => $(".prompts button"));
-  $(".prompts button").click();
-  await wait(() => $(".compose .primary:enabled"));
-  $(".compose .primary").click();
-  await wait(() => $(".guest-result svg"));
-  assert.match($(".guest-result").textContent, /Android/);
-  assert.deepEqual(requests.sort(), ["./experiments.json", "./metrics.json", "./product.json"]);
-  assert.doesNotMatch(JSON.stringify(w.localStorage), /пользователей/);
-});
+    assert.deepEqual(requests.sort(), ["./experiments.json", "./metrics.json", "./product.json"]);
+    assert.doesNotMatch(JSON.stringify(w.localStorage), /пользователей/);
+  });
