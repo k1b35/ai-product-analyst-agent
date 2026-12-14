@@ -6,16 +6,16 @@ const short = (s) => s.slice(8) + "." + s.slice(5, 7);
 const specs = [
   ["likes_user", "Лайки на DAU", /лайк\w*.*на dau|лайков на dau|likes_user/iu, ""],
   ["sessions_user", "Сессии на DAU", /сесси[ияй]* на dau|sessions_user/iu, ""],
-  ["arppu", "ARPPU", /arppu/, "₽"],
-  ["arpu", "ARPU", /arpu|выручк[аиу] на пользователя/, "₽"],
+  ["arppu", "ARPPU", /arppu/, "$"],
+  ["arpu", "ARPU", /arpu|выручк[аиу] на пользователя/, "$"],
   ["conversion_rate", "Конверсия в сделку", /конверси|conversion/, "%"],
-  ["revenue", "Выручка", /выруч|доход|комисси|revenue/, "₽"],
+  ["revenue", "Выручка", /выруч|доход|комисси|revenue/, "$"],
   ["registrations", "Регистрации", /регистрац|новых пользовател|registrations/, ""],
   ["stickiness", "Stickiness", /stickiness|липкост/, "%"],
   ["churn", "Отток за неделю", /отток|churn/, "%"],
   ["mau", "MAU", /\bmau\b/, ""],
   ["wau", "WAU", /\bwau\b/, ""],
-  ["ltv30", "LTV 30", /ltv/, "₽"],
+  ["ltv30", "LTV 30", /ltv/, "$"],
   ["traders", "Трейдеры", /трейдер|traders/, ""],
   ["trades", "Сделки", /сделк|сделок|trades/, ""],
   ["likes", "Лайки", /лайк|likes/, ""],
@@ -158,6 +158,7 @@ export function analyze(question, { metrics, product, experiments }, previous = 
         add(name, ["На выбранные даты нет завершённых наблюдений. Попробуйте более ранний период."]);
         continue;
       }
+      const suffix = unit === "$" ? " $" : unit;
       const val = (n) => n * (unit === "%" ? 100 : 1);
       const by = (p, date) => product.rows.find((r) => r.date === date && r.platform === p)?.[k];
       const yesterday = product.dates[product.dates.indexOf(day) - 1];
@@ -171,7 +172,7 @@ export function analyze(question, { metrics, product, experiments }, previous = 
           (PL[p] || "Всего") +
             " — " +
             fmt(val(now)) +
-            unit +
+            suffix +
             (change == null
               ? ""
               : " (" + (change > 0 ? "+" : "") + fmt(change) + "% к " + short(yesterday) + ")"),
@@ -201,10 +202,10 @@ export function analyze(question, { metrics, product, experiments }, previous = 
             short(day) +
             " диапазон по продукту от " +
             fmt(val(Math.min(...dates.map((d) => by("all", d))))) +
-            unit +
+            suffix +
             " до " +
             fmt(val(Math.max(...dates.map((d) => by("all", d))))) +
-            unit +
+            suffix +
             ".",
         );
       add(name + " · " + short(day), notes, rows, {
@@ -268,10 +269,12 @@ async function askServer(question, result, history) {
         })),
         context: result.answer.startsWith("Чем я могу")
           ? ""
-          : (result.answer + "\n" + JSON.stringify(result.datasets.map((d) => d.rows.slice(-90)))).slice(
-              0,
-              8000,
-            ),
+          : (
+              "Валюта денежных метрик — доллары США (USD). Пиши суммы в формате 4 $ без пересчёта.\n" +
+              result.answer +
+              "\n" +
+              JSON.stringify(result.datasets.map((d) => d.rows.slice(-90)))
+            ).slice(0, 8000),
       }),
       signal: AbortSignal.timeout(95000),
     },
@@ -302,7 +305,7 @@ export async function askModel(key, q, result, history) {
         {
           role: "system",
           content:
-            "Ты аналитик учебного приложения Пульс. Отвечай по-русски короткими абзацами без разметки. Данные синтетические. Числа бери только из приложенных расчётов. Если данных мало, укажи ограничения. Не выдавай гипотезы за причины.",
+            "Ты аналитик учебного приложения Пульс. Отвечай по-русски короткими абзацами без разметки. Данные синтетические. Денежные метрики указаны в долларах США (USD). Пиши суммы в формате 4 $ без пересчёта. Числа бери только из приложенных расчётов. Если данных мало, укажи ограничения. Не выдавай гипотезы за причины.",
         },
         ...history.flatMap((h) => [
           { role: "user", content: h.question.slice(0, 1500) },

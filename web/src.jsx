@@ -93,7 +93,7 @@ const icons = [
 const num = (n, k = 0) => (n == null ? "—" : n.toLocaleString("ru-RU", { maximumFractionDigits: k }));
 const pct = (x) => (x == null ? "—" : num(x * 100, 1) + "%");
 const value = (x, k) =>
-  x == null ? "—" : k === "conversion_rate" ? pct(x) : num(x) + (k === "revenue" ? " ₽" : "");
+  x == null ? "—" : k === "conversion_rate" ? pct(x) : num(x) + (k === "revenue" ? " $" : "");
 const date = (s) => s.slice(8, 10) + "." + s.slice(5, 7);
 const pretty = (s) =>
   new Date(s + "T00:00:00").toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
@@ -667,13 +667,13 @@ const catalog = {
   stickiness: ["Stickiness", "DAU / MAU за скользящие 30 дней", "%"],
   registrations: ["Регистрации", "Новые пользователи за день", ""],
   churn: ["Отток за неделю", "Доля активных предыдущих 7 дней, не вернувшихся в последние 7 дней", "%"],
-  revenue: ["Выручка", "Сумма комиссий за день", "₽"],
-  arpu: ["ARPU", "Комиссии за день / DAU", "₽"],
-  arppu: ["ARPPU", "Комиссии за день / пользователи с положительной комиссией", "₽"],
+  revenue: ["Выручка", "Сумма комиссий за день", "$"],
+  arpu: ["ARPU", "Комиссии за день / DAU", "$"],
+  arppu: ["ARPPU", "Комиссии за день / пользователи с положительной комиссией", "$"],
   ltv30: [
     "LTV 30",
     "Сумма комиссий за дни 0–29 / все регистрации в эту дату. Только полные 30 дней.",
-    "₽",
+    "$",
   ],
   sessions: ["Сессии", "Количество сессий за день", ""],
   sessions_user: ["Сессии на DAU", "Сессии / активные за день", ""],
@@ -1488,7 +1488,7 @@ function EffectLabel({ r, scale }) {
     binary = r.metric_type === "binary";
   const box = intervalGeometry(e, scale);
   if (!box) return <>—</>;
-  const unit = binary ? " п. п." : " ₽";
+  const unit = binary ? " п. п." : " $";
   const val = (n) => (n > 0 ? "+" : "") + num(n * (binary ? 100 : 1), 2);
   const text = pct(1 - r.alpha) + " ДИ от " + val(e.ci_low) + " до " + val(e.ci_high) + unit;
   const diagnostic = !isFinal(r);
@@ -1515,8 +1515,8 @@ function Trial({ r, ask, back }) {
     binary = r.metric_type === "binary",
     aa = outcome(r).startsWith("aa"),
     invalid = r.verdict === "invalid";
-  const measure = (x) => (binary ? pct(x) : num(x, 2) + " ₽");
-  const diff = (x) => (x > 0 ? "+" : "") + num(x * (binary ? 100 : 1), 2) + (binary ? " п.п." : " ₽");
+  const measure = (x) => (binary ? pct(x) : num(x, 2) + " $");
+  const diff = (x) => (x > 0 ? "+" : "") + num(x * (binary ? 100 : 1), 2) + (binary ? " п.п." : " $");
   const means = [e.control_mean, e.treatment_mean],
     groups = ["control", "treatment"],
     labels = ["Контроль", "Тест"];
@@ -1727,7 +1727,7 @@ const Experiments = React.memo(function Experiments({ ask }) {
                   {shown.map((r) => {
                     const e = r.effect;
                     const format = (n) =>
-                      n == null ? "—" : r.metric_type === "binary" ? pct(n) : num(n, 2) + " ₽";
+                      n == null ? "—" : r.metric_type === "binary" ? pct(n) : num(n, 2) + " $";
                     return (
                       <tr className="pick" key={r.experiment_id} onClick={() => jump(r.experiment_id)}>
                         <td>
@@ -1769,7 +1769,7 @@ const Experiments = React.memo(function Experiments({ ask }) {
                 <div>
                   <p>
                     Точка показывает разницу между тестом и контролем. Отрезок — доверительный интервал
-                    без поправки Холма. Пунктир отмечает ноль. Шкалы для рублей и процентных пунктов
+                    без поправки Холма. Пунктир отмечает ноль. Шкалы для долларов США и процентных пунктов
                     различаются.
                   </p>
                   <p>

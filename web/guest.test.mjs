@@ -15,6 +15,19 @@ test("Учебные расчёты", () => {
   assert.match(analyze("Какие A\/B-тесты можно внедрять?", payload).answer, /A\/A/);
   assert.match(analyze("Неизвестный запрос", payload).answer, /демо/);
 });
+test("Денежные показатели в USD без пересчёта", () => {
+  const product = {
+    ...payload.product,
+    rows: payload.product.rows.map((r) => ({ ...r, arpu: 4, arppu: 4, revenue: 4, ltv30: 4 })),
+  };
+  for (const q of ["Выручка на пользователя", "ARPPU", "Выручка", "LTV 30"]) {
+    const result = analyze(q, { ...payload, product });
+    assert.ok(result.answer.includes("4 $"), q);
+    assert.equal(result.datasets[0].chart.unit, "$");
+    assert.equal(result.datasets[0].rows[0].value, 4);
+  }
+  assert.ok(payload.experiments.some((e) => e.primary_metric === "revenue_per_user_usd"));
+});
 test("Калькулятор выборки", async () => {
   const r = await api("power", {
     kind: "binary",

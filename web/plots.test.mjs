@@ -71,8 +71,8 @@ for (const kind of Object.keys(chartNames)) {
   });
 }
 test("Подсказка тепловой карты содержит платформу, день и значение с единицей", () => {
-  const opt = options(rows, { kind: "heatmap", x: "date", y: "y", series: "group", unit: "₽" });
-  assert.equal(opt.tooltip.formatter({ value: opt.series[0].data[1] }), "B · 02.12\n6 ₽");
+  const opt = options(rows, { kind: "heatmap", x: "date", y: "y", series: "group", unit: "$" });
+  assert.equal(opt.tooltip.formatter({ value: opt.series[0].data[1] }), "B · 02.12\n6 $");
 });
 test("Дубли и пропуски", () => {
   const spec = { kind: "line", x: "date", y: "y", series: "group" };
