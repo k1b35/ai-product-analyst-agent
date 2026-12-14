@@ -219,7 +219,7 @@ export function analyze(question, { metrics, product, experiments }, previous = 
   }
   if (!sections.length)
     add("Чем я могу помочь?", [
-      "Это демо на учебных данных. Спросите «Почему упал DAU?», «Какая выручка на Android?» или «Сравни удержание D7». Свободный диалог с Qwen можно подключить в настройках.",
+      "Это демо на учебных данных. Спросите «Почему упал DAU?», «Какая выручка на Android?» или «Сравни удержание D7». ",
     ]);
   return { answer: sections.join("\n\n"), datasets, graphs: [], actions };
 }
@@ -249,32 +249,33 @@ const invite =
   typeof window === "undefined" ? null : /^#chat\?invite=([a-f0-9]{64})$/.exec(window.location.hash)?.[1];
 export const family = !!invite;
 if (family) window.history.replaceState(null, "", "#chat");
-class FamilyError extends Error {}
-async function askFamily(question, result, history) {
-  if (question.length > 6000) throw new FamilyError("Сократите сообщение до 6000 символов.");
-  const response = await fetch("https://pulse-qwen-family.goodlygrass5.chatgpt.site/api/chat", {
-    method: "POST",
-    credentials: "omit",
-    redirect: "error",
-    referrerPolicy: "no-referrer",
-    headers: { "Content-Type": "application/json", "X-Family": invite },
-    body: JSON.stringify({
-      question,
-      history: history
-        .slice(-5)
-        .map(({ question, answer }) => ({
+class ChatError extends Error {}
+async function askServer(question, result, history) {
+  if (question.length > 6000) throw new ChatError("Сократите сообщение до 6000 символов.");
+  const response = await fetch(
+    "https://pulse-qwen-family.goodlygrass5.chatgpt.site/api/" + (family ? "chat" : "public"),
+    {
+      method: "POST",
+      credentials: "omit",
+      redirect: "error",
+      referrerPolicy: "no-referrer",
+      headers: { "Content-Type": "application/json", ...(family ? { "X-Family": invite } : {}) },
+      body: JSON.stringify({
+        question,
+        history: history.slice(-5).map(({ question, answer }) => ({
           question: question.slice(0, 1000),
           answer: answer.slice(0, 1800),
         })),
-      context: result.answer.startsWith("Чем я могу")
-        ? ""
-        : (result.answer + "\n" + JSON.stringify(result.datasets.map((d) => d.rows.slice(-90)))).slice(
-            0,
-            8000,
-          ),
-    }),
-    signal: AbortSignal.timeout(95000),
-  });
+        context: result.answer.startsWith("Чем я могу")
+          ? ""
+          : (result.answer + "\n" + JSON.stringify(result.datasets.map((d) => d.rows.slice(-90)))).slice(
+              0,
+              8000,
+            ),
+      }),
+      signal: AbortSignal.timeout(95000),
+    },
+  );
   const data = await response.json();
   if (response.ok && data.answer?.trim()) return data.answer;
   const errors = {
@@ -285,7 +286,7 @@ async function askFamily(question, result, history) {
     balance: "Недостаточно средств на счёте NeuralDeep.",
     provider_limit: "Qwen занят. Попробуйте через минуту.",
   };
-  throw new FamilyError(errors[data.code] || "Qwen временно недоступен. Повторите вопрос позже.");
+  throw new ChatError(errors[data.code] || "Qwen временно недоступен. Повторите вопрос позже.");
 }
 export async function askModel(key, q, result, history) {
   const resp = await fetch("https://api.neuraldeep.ru/v1/chat/completions", {
@@ -333,7 +334,7 @@ async function run(id, { question, key, previous = [] }) {
     const history = previous.map((id) => reports.get(id)).filter(Boolean);
     const result = analyze(question, { metrics, product, experiments }, history.at(-1)?.question);
     job.actions = result.actions;
-    if (family || key) {
+    {
       const op = {
         time: new Date().toLocaleTimeString("ru-RU"),
         label: "Ответ Qwen",
@@ -341,14 +342,15 @@ async function run(id, { question, key, previous = [] }) {
       };
       result.actions.push(op);
       try {
-        const answer = family
-          ? await askFamily(question, result, history)
-          : await askModel(key, question, result, history);
+        const answer =
+          family || !key
+            ? await askServer(question, result, history)
+            : await askModel(key, question, result, history);
         op.status = "Готово";
         result.answer = answer;
       } catch (e) {
         op.status = "Ошибка подключения";
-        if (family) throw e;
+        if (family || !key) throw e;
         result.answer =
           "Qwen не ответил. Проверьте ключ и лимит. Ниже локальный расчёт.\n\n" + result.answer;
       }
@@ -360,7 +362,7 @@ async function run(id, { question, key, previous = [] }) {
     job = {
       ...job,
       state: "error",
-      error: e instanceof FamilyError ? e.message : "Проверьте подключение и повторите запрос.",
+      error: e instanceof ChatError ? e.message : "Проверьте подключение и повторите запрос.",
     };
   }
 }
@@ -370,7 +372,7 @@ export async function api(url, data) {
     return {
       job: { ...job, actions: job.actions?.map((a) => ({ ...a })) },
       configured: true,
-      model: family ? "Qwen · NeuralDeep" : "Демо · на устройстве",
+      model: "Qwen · NeuralDeep",
     };
   if (url === "ask") {
     if (job.state === "running") throw Error("Дождитесь ответа");

@@ -27,7 +27,7 @@ test("Калькулятор выборки", async () => {
   assert.ok(r.required > 3500 && r.required < 4100);
 });
 for (const family of [true, false])
-  test(family ? "Диалог по приглашению" : "Расчёт и отчёт без ключа", async (t) => {
+  test(family ? "Диалог по приглашению" : "Публичный Qwen с графиком без ввода ключа", async (t) => {
     const dom = new JSDOM(read("../index.html", "utf8"), {
       runScripts: "outside-only",
       pretendToBeVisual: true,
@@ -61,9 +61,17 @@ for (const family of [true, false])
     const requests = [];
     let sent;
     w.fetch = async (url, options) => {
-      if (family && url === "https://pulse-qwen-family.goodlygrass5.chatgpt.site/api/chat") {
+      if (
+        url ===
+        "https://pulse-qwen-family.goodlygrass5.chatgpt.site/api/" + (family ? "chat" : "public")
+      ) {
         sent = options;
-        return { ok: true, json: async () => ({ answer: "Овощное рагу <script>bad()</script>" }) };
+        return {
+          ok: true,
+          json: async () => ({
+            answer: family ? "Овощное рагу <script>bad()</script>" : "Ответ сервера про Android",
+          }),
+        };
       }
       requests.push(url);
       const name = url.slice(2, -5);
@@ -93,7 +101,10 @@ for (const family of [true, false])
       assert.ok(!d.querySelector(".guest-result script"));
     } else {
       await wait(() => $(".guest-result svg"));
-      assert.match($(".guest-result").textContent, /Android/);
+      assert.match($(".guest-result").textContent, /Ответ сервера про Android/);
+      assert.ok(JSON.parse(sent.body).context.includes("Android"));
+      assert.equal(sent.headers["X-Family"], undefined);
+      assert.equal(sent.headers.Authorization, undefined);
     }
     assert.deepEqual(requests.sort(), ["./experiments.json", "./metrics.json", "./product.json"]);
     assert.doesNotMatch(JSON.stringify(w.localStorage), /пользователей/);

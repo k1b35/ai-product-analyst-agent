@@ -634,10 +634,10 @@ function Key({ token, setToken, status }) {
   const [show, toggle] = state(false);
   return (
     <section className="panel key-panel">
-      <h2>Доступ к NeuralDeep</h2>
+      <h2>Личный ключ · необязательно</h2>
       <p>
-        Qwen работает по личному ключу NeuralDeep. Для демо ключ не требуется. Вводите только свой ключ.
-        Для отключения очистите поле.
+        Qwen уже подключён. Чтобы использовать собственный баланс вместо общего лимита, введите свой ключ.
+        Для возврата к общему доступу очистите поле.
       </p>
       <div className="field">
         <KeyRound size={18} />
@@ -2069,7 +2069,7 @@ function App() {
     api,
     error,
     focusId,
-    model: family || token ? "Qwen · NeuralDeep" : "Демо · на устройстве",
+    model: "Qwen · NeuralDeep",
     ready: !!token || status.configured,
     dismiss: () => warn(""),
     reset: newChat,
@@ -2087,14 +2087,9 @@ function App() {
     },
     keyPanel: !thread.length && !token && (
       <div className="guest-note">
-        {family ? (
-          "Задайте любой вопрос. Сообщения передаются в NeuralDeep. Доступно до 30 запросов в сутки на семью."
-        ) : (
-          <>
-            Демо считает показатели на учебных данных прямо в браузере. Выберите пример и нажмите стрелку
-            отправки. Для диалога с Qwen нужен свой ключ в настройках.
-          </>
-        )}
+        {family
+          ? "Задайте любой вопрос. Сообщения передаются в NeuralDeep. Доступно до 30 запросов в сутки на семью."
+          : "Задайте любой вопрос или выберите пример. Сообщения передаются в NeuralDeep. Общий лимит сайта — 30 запросов в сутки."}
       </div>
     ),
     report: job.id && <Report key={job.id} id={job.id} />,
@@ -2156,13 +2151,7 @@ function App() {
             title={running ? "Агент работает" : status.model || "Модель"}
           >
             <b className={running ? "live" : token || status.configured ? "ready" : ""} />
-            <span>
-              {running
-                ? "Агент работает…"
-                : family || token
-                  ? "Qwen · NeuralDeep"
-                  : "Демо · на устройстве"}
-            </span>
+            <span>{running ? "Агент работает…" : "Qwen · NeuralDeep"}</span>
           </button>
         </footer>
       </aside>
@@ -2227,17 +2216,13 @@ function App() {
               <h1>Настройки</h1>
               {!family && <Key {...keyProps} />}
               <section className="panel">
-                <h2>{family || token ? "Qwen · NeuralDeep" : "Демо · на устройстве"}</h2>
+                <h2>{"Qwen · NeuralDeep"}</h2>
                 <p>
-                  {family ? (
-                    "Семейный доступ. Qwen получает вопрос и до пяти последних пар сообщений через сервер. Для нового сеанса откройте приглашение заново."
-                  ) : (
-                    <>
-                      В демо доступны расчёты по ключевым словам и готовые примеры. После ввода ключа
-                      вопросы, предыдущие ответы и расчёты по учебным данным отправляются напрямую в
-                      NeuralDeep. История исчезнет при перезагрузке.
-                    </>
-                  )}
+                  {family
+                    ? "Семейный доступ. Qwen получает вопрос и до пяти последних пар сообщений через сервер. Для нового сеанса откройте приглашение заново."
+                    : token
+                      ? "Используется ваш личный ключ. Вопросы и учебные расчёты отправляются напрямую в NeuralDeep."
+                      : "Общий доступ без регистрации. Сервер отправляет в NeuralDeep вопрос, до пяти последних пар сообщений и учебные расчёты. Лимит на всех посетителей обновляется в полночь по Москве."}
                 </p>
                 <button className="secondary" onClick={() => nav(2)}>
                   Перейти в чат <ChevronRight size={16} />
