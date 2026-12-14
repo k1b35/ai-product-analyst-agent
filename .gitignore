@@ -13,4 +13,11 @@ workspace/*
 .DS_Store
 
 /reports/
-/web/node_modules/
+node_modules/
+.env.*
+!.env.example
+*.pem
+*.key
+*.log
+Pulse-family-*
+/backend/.openai/*.local.json

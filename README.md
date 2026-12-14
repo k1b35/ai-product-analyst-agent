@@ -1,3 +1,18 @@
+# Пульс · AI-агент продуктового аналитика
+
+[Открыть чат](https://k1b35.github.io/pulse-analytics-demo/#chat) · [Дашборд](https://k1b35.github.io/pulse-analytics-demo/) · [Публикация и проверка](DEPLOY.md)
+
+Это основной репозиторий проекта. Изменения агента, обоих интерфейсов и сервера Qwen вносятся здесь.
+
+| Каталог | Назначение |
+| --- | --- |
+| [pa_agent](pa_agent) и [web](web) | Локальный агент с инструментами, FastAPI, React, графиками и HTML-отчётами |
+| [synth](synth), [tests](tests), [eval](eval) | Генерация учебной базы, тесты и оценка агента |
+| [public-app](public-app) | Мобильное приложение для GitHub Pages с готовыми агрегатами и чатом Qwen |
+| [backend](backend) | Сервер Qwen для публичного и семейного доступа с раздельными лимитами |
+
+В публичной версии Qwen получает вопрос, до пяти пар сообщений и расчёты по учебным данным. Инструменты локального агента и доступ к базе доступны при запуске на компьютере. Денежные показатели учебного проекта указаны в USD. Старые имена полей SQLite с суффиксом `_rub` сохранены для совместимости.
+
 ## Qwen через NeuralDeep на Windows
 
 На этом компьютере откройте Start-Qwen.cmd. Введите новый ключ с https://hub.neuraldeep.ru в строке ввода (ключ виден на экране) и нажмите Enter. Ещё один Enter запускает анализ exp_onboarding_v2. Можно ввести собственный вопрос. Ключ действует до закрытия процесса. Для постоянной настройки заполните NEURALDEEP_API_KEY в локальном .env (открытый текст, исключён из Git).
@@ -13,7 +28,7 @@ if (!(Test-Path data/world.db)) { .\.venv\Scripts\python.exe -m synth.generate }
 .\Start-Qwen.cmd
 ```
 
-# AI-агент продуктового аналитика (учебный проект)
+## Как устроен агент
 
 [![CI](https://github.com/k1b35/ai-product-analyst-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/k1b35/ai-product-analyst-agent/actions/workflows/ci.yml)
 

@@ -1,5 +1,9 @@
 # Пульс
 
+[Основной репозиторий проекта](https://github.com/k1b35/ai-product-analyst-agent) · [Исходный код приложения](https://github.com/k1b35/ai-product-analyst-agent/tree/main/public-app)
+
+Репозиторий `pulse-analytics-demo` используется для публикации на GitHub Pages. Изменения вносите в `public-app` основного репозитория.
+
 [Открыть чат](https://k1b35.github.io/pulse-analytics-demo/#chat) · [Обзор](https://k1b35.github.io/pulse-analytics-demo/)
 
 Мобильная версия на GitHub Pages. Для знакомства выберите пример вопроса и нажмите стрелку. Учебный период заканчивается 12 декабря 2026 года.
@@ -12,6 +16,6 @@ Qwen доступен без ввода ключа. Общий лимит сос
 
 ## Сборка
 
-В каталоге web выполните npm ci, npm run build и npm test. Публикуйте корень main. Новые сборки используют файлы из assets. Для локального просмотра используйте статический HTTP-сервер в корне проекта.
+В каталоге `public-app/web` основного репозитория выполните `npm ci`, `npm run build` и `npm test`. Для локального просмотра интерфейса запустите статический HTTP-сервер из `public-app`. Серверный чат принимает запросы со страницы GitHub Pages. [Инструкция по публикации](https://github.com/k1b35/ai-product-analyst-agent/blob/main/DEPLOY.md).
 
 Основано на [ai-product-analyst-agent](https://github.com/k1b35/ai-product-analyst-agent). Лицензия MIT.

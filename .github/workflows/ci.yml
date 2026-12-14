@@ -36,6 +36,37 @@ jobs:
       - name: Мини-бенчмарк инструментов
         run: python eval/run_eval.py --worlds 10 --ab-per-kind 6
 
+  interfaces:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        directory: [web, public-app/web]
+    defaults:
+      run:
+        working-directory: ${{ matrix.directory }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - run: npm run build
+      - run: npm run validate
+
   llm-eval:
     if: github.event_name == 'workflow_dispatch' && inputs.run_llm_eval
     needs: test
