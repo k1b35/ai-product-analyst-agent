@@ -1,0 +1,19 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test plots.test.mjs guest.test.mjs",
+    "build": "esbuild src.jsx --bundle --minify --outdir=../assets --charset=utf8"
+  },
+  "dependencies": {
+    "echarts": "^6.0.0",
+    "lucide-react": "^0.577.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.27.0",
+    "jsdom": "^26.1.0",
+    "prettier": "^3.10.3"
+  }
+}
