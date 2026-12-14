@@ -20,7 +20,7 @@ bench:            ## статистический бенчмарк инстру�
 eval: data        ## агентный eval эталонным скриптом (без LLM)
 	$(PY) eval/run_agent_eval.py --agent scripted
 
-eval-llm: data    ## агентный eval настоящим LLM-агентом (нужен ANTHROPIC_API_KEY)
+eval-llm: data    ## агентный eval настоящим LLM-агентом (нужен NEURALDEEP_API_KEY)
 	$(PY) eval/run_agent_eval.py --agent llm $(if $(MODEL),--model $(MODEL),) $(if $(CASES),--cases $(CASES),)
 
 agent: data       ## разовая задача агенту: make agent TASK="Почему упал DAU?"

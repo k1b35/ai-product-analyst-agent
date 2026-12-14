@@ -1,8 +1,8 @@
 """Прогон агента по кейсам eval/agent_cases.yaml на синтетическом мире.
 
     python eval/run_agent_eval.py --agent scripted         # эталон без LLM (проверка кейсов и грейдера)
-    python eval/run_agent_eval.py --agent llm              # LLM-агент; нужен ANTHROPIC_API_KEY
-    python eval/run_agent_eval.py --agent llm --cases srm_root_cause,peeking --model claude-sonnet-5-5
+    python eval/run_agent_eval.py --agent llm              # LLM-агент; нужен NEURALDEEP_API_KEY
+    python eval/run_agent_eval.py --agent llm --cases srm_root_cause,peeking --model qwen4-35b-a3b
 
 Каждый кейс идёт в чистой копии мира: свои state.db, audit.jsonl и копия БД (пайплайн её меняет).
 Отчёт: eval/runs/<время>-<agent>/report.md + ответы и трассы вызовов по кейсам."""
@@ -86,18 +86,22 @@ def run_case(case: dict, agent: str, model: str | None, world: Path, run_dir: Pa
     conn().close()
     policy = Policy.load()
     policy.raw["workspace"] = str(cdir / "workspace")
+    from pa_agent.toolbox import Toolbox
+    os.environ.pop("PA_DB_URL", None)
+    box = Toolbox(policy)
     t0, cost, err = time.time(), None, None
     try:
         if agent == "scripted":
             from eval.scripted_agent import solve
-            from pa_agent.toolbox import Toolbox
-            answer = solve(case["id"], Toolbox(policy))
+            answer = solve(case["id"], box)
         else:
             from pa_agent.agent import run_agent
-            r = asyncio.run(run_agent(case["prompt"], policy, model=model, verbose=False))
+            r = asyncio.run(run_agent(case["prompt"], policy, model=model, verbose=False, box=box))
             answer, cost = r["text"], r["cost_usd"]
     except Exception as e:  # noqa: BLE001
         answer, err = "", f"{type(e).__name__}: {e}"
+    finally:
+        box.engine.dispose()
     audit = cdir / "audit.jsonl"
     calls = [json.loads(l) for l in audit.read_text(encoding="utf-8").splitlines()] if audit.exists() else []
     g = grade(case, answer, calls, cdir / "state.db")
@@ -117,8 +121,10 @@ def main():
     ap.add_argument("--cases", help="через запятую; по умолчанию все")
     ap.add_argument("--world", help="путь к БД мира; по умолчанию data/world.db")
     a = ap.parse_args()
-    if a.agent == "llm" and not os.getenv("ANTHROPIC_API_KEY"):
-        print("Нужен ANTHROPIC_API_KEY (console.anthropic.com → API Keys).", file=sys.stderr)
+    from dotenv import load_dotenv
+    load_dotenv()
+    if a.agent == "llm" and not os.getenv("NEURALDEEP_API_KEY"):
+        print("Нужен NEURALDEEP_API_KEY (hub.neuraldeep.ru → API Keys).", file=sys.stderr)
     world = Path(a.world or default_db_path())
     if not world.exists():
         sys.exit(f"Нет мира {world}. Сначала: python -m synth.generate")

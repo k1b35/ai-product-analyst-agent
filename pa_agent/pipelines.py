@@ -1,6 +1,7 @@
 """Запуск пайплайнов только из allowlist (policy.yaml): без shell, с таймаутом, dry-run и min-interval."""
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
@@ -27,7 +28,8 @@ def run_pipeline(policy: Policy, name: str, dry_run: bool = False, timeout_s: in
     if last and now - datetime.fromisoformat(last["ts"]) < min_int:
         return {"name": name, "skipped": True, "reason": "min_interval"}
     try:
-        r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=timeout_s, shell=False)
+        r = subprocess.run(cmd, cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace",
+                           env={**os.environ, "PYTHONIOENCODING": "utf-8"}, timeout=timeout_s, shell=False)
         status, out = ("ok" if r.returncode == 0 else "failed"), (r.stdout + r.stderr)[-2000:]
     except subprocess.TimeoutExpired:
         status, out = "timeout", ""
@@ -35,3 +37,4 @@ def run_pipeline(policy: Policy, name: str, dry_run: bool = False, timeout_s: in
         c.execute("INSERT INTO pipeline_runs(name,ts,status,output) VALUES(?,?,?,?)",
                   (name, now.isoformat(), status, out))
     return {"name": name, "status": status, "output": out}
+

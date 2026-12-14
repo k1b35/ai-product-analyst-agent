@@ -11,3 +11,6 @@ eval/runs/
 workspace/*
 !workspace/.gitkeep
 .DS_Store
+
+/reports/
+/web/node_modules/

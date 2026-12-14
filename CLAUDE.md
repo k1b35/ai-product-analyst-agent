@@ -6,13 +6,13 @@
 - `make setup` — зависимости; `make data` — сгенерировать `data/world.db` и `data/scenarios.json`
 - `make test` — pytest (должно быть зелёным перед коммитом)
 - `make eval` — агентный eval эталонным скриптом (без LLM), должен быть 10/10
-- `make eval-llm` — LLM-агент по кейсам (нужен `ANTHROPIC_API_KEY`); отчёт в `eval/runs/<время>/report.md`
+- `make eval-llm` — LLM-агент по кейсам (нужен `NEURALDEEP_API_KEY`); отчёт в `eval/runs/<время>/report.md`
 - `make bench` — статистический бенчмарк инструментов (~4 мин) → `eval/RESULTS.md`
 - `make agent TASK="..."` — разовая задача агенту
 
 ## Устройство
 - `pa_agent/` — агент: `toolbox.py` (все инструменты, единая точка `Toolbox.call` с политикой и аудитом),
-  `agent.py` (LLM-слой на Claude Agent SDK, системный промпт), `policy.py` (уровни T0–T3, SQL-guard, песочница),
+  `agent.py` (LLM-слой на Qwen / NeuralDeep, системный промпт), `policy.py` (уровни T0–T3, SQL-guard, песочница),
   `monitor.py`, `ab.py` + `stats_ab.py`, `hypotheses.py`, `telegram.py`, `pipelines.py`, `reports.py`.
 - `synth/` — генератор мира (`generate.py`) и пайплайн витрин (`build_metrics.py`).
 - `eval/` — `agent_cases.yaml` (задачи + проверки), `run_agent_eval.py` (грейдер), `scripted_agent.py` (эталон), `run_eval.py` (статистика).

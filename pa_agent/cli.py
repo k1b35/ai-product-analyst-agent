@@ -61,7 +61,10 @@ def main(argv=None):
     if args.cmd == "agent":
         import asyncio
         from .agent import run_agent
-        r = asyncio.run(run_agent(args.task, policy, model=args.model))
+        try:
+            r = asyncio.run(run_agent(args.task, policy, model=args.model))
+        except RuntimeError as exc:
+            ap.error(str(exc))
         if r.get("cost_usd") is not None:
             print(f"\n[ходов: {r['turns']}, стоимость: ${r['cost_usd']:.3f}]")
         return
